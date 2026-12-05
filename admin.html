@@ -36,7 +36,7 @@ tr.gap td.n{border-bottom:none}
 td.dt{position:relative;cursor:pointer}
 td.dt input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 td.dt .ph{color:#b5b5b5;font-size:11px}
-td.dt .dtx{position:absolute;top:50%;right:3px;transform:translateY(-50%);z-index:2;width:26px;height:26px;border-radius:50%;border:1px solid #e0a3a3;background:#fff;color:#c0392b;font-size:17px;line-height:22px;padding:0;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}@media (hover:hover) and (pointer:fine){td.dt .dtx{display:none}}
+td.dt select.dts{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:2;cursor:pointer;font-size:16px}
 select.cs{width:100%;border:0;background:transparent;font:inherit;color:inherit;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none;cursor:pointer;padding:4px 0}
 td.pin a{text-decoration:none;font-size:16px}
 .rj{display:block;font-size:11px;color:#777}
@@ -509,7 +509,7 @@ function render(){
  G.forEach(function(g,gi){
   g.r.forEach(function(x,i){
    var cl=(x[1]===NQ?"r":x[8]==="b"?"b":"")+(x[9]&&Date.now()-x[9]<2592e6?" new":""),id=gi+"_"+i;
-   h+='<tr class="'+cl+'"><td class="dt">'+(fd(x[0])||'<span class="ph">data</span>')+'<input type="date" data-k="'+id+'" value="'+iso(x[0])+'"'+(RO&&!window.TRV?' disabled':'')+'>'+(x[0]&&!(RO&&!window.TRV)?'<button type="button" class="dtx" title="Limpar a data" aria-label="Limpar a data">×</button>':'')+'</td>';
+   h+='<tr class="'+cl+'"><td class="dt">'+(fd(x[0])||'<span class="ph">data</span>')+'<input type="date" data-k="'+id+'" value="'+iso(x[0])+'"'+(RO&&!window.TRV?' disabled':'')+'>'+(x[0]&&!(RO&&!window.TRV)&&DTTOQ?dtSel(iso(x[0])):'')+'</td>';
    h+='<td class="cd" style="'+cst(x[1])+'"><select class="cs" data-k="'+id+'"'+(RO&&!window.TRV?' disabled':'')+'>'+OPT.map(function(o){return'<option value="'+o+'"'+(o===x[1]?" selected":"")+'>'+(o||"—")+'</option>';}).join("")+'</select></td>';
    if(i===0)h+='<td class="n'+(g.n?"":" n0")+'" rowspan="'+(g.r.length+1)+'" data-mg="'+gi+'" title="Ver no mapa">'+(g.n?'<span class="nmap">'+g.n+'</span><span class="nmt">🧭 mapa</span>':'')+(g.o?'<span class="og">'+esc(g.o)+'</span>':'')+'</td>';
    h+='<td class="pin"><span class="rn">'+(i+1)+'</span><a href="'+pin(x)+'" target="_blank" rel="noopener" title="Abrir no mapa">📌</a></td><td class="p">'+x[2]+'</td><td>'+x[3]+(x[9]&&Date.now()-x[9]<2592e6&&!(RO&&!window.TRV)?'<button class="btn rd dpb" data-del="'+gi+'_'+i+'">Apagar</button><span class="dpf" id="dp'+gi+'_'+i+'"></span>':"")+'</td><td>'+x[4]+'</td><td class="o">'+x[5]+'</td><td>'+x[6]+'</td><td>'+x[7]+(RJ[x[7]]?'<span class="rj">'+RJ[x[7]]+'</span>':'')+'</td></tr>';
@@ -575,7 +575,12 @@ T.onclick=function(e){var t=e.target;
  if(t.dataset.go!==undefined)addDoor(+t.dataset.go);
 };
 T.oninput=function(e){var m0=/^(en|jp|s)(\d+)$/.exec(e.target.id);if(m0){fxMapa(+m0[2]);return;}var m=null;if(!m)return;var g=m[2],a=document.getElementById("mv"+g),q=mq(document.getElementById("jp"+g).value.trim(),document.getElementById("en"+g).value.trim());if(q)a.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);else a.removeAttribute("href");};
-document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("td.dt .dtx");if(!b)return;e.preventDefault();e.stopPropagation();var inp=b.parentNode.querySelector('input[type="date"]');if(!inp||inp.disabled)return;inp.value="";inp.dispatchEvent(new Event("change",{bubbles:true}));},true);
+var DTTOQ=!!(window.matchMedia&&matchMedia("(hover: none)").matches);
+function dtISO(dd){var d=new Date();d.setDate(d.getDate()-dd);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
+function dtSel(v){var h=dtISO(0),o=dtISO(1),op='<option value="'+v+'" selected>'+fd(v)+'</option><option value="">—  (apagar a data)</option>';if(v!==h)op+='<option value="'+h+'">Hoje ('+fd(h)+')</option>';if(v!==o)op+='<option value="'+o+'">Ontem ('+fd(o)+')</option>';return '<select class="dts" aria-label="Data">'+op+'<option value="pick">📅 Escolher outra data…</option></select>';}
+document.addEventListener("change",function(e){var sl=e.target;if(!sl.classList||!sl.classList.contains("dts"))return;e.stopPropagation();var td=sl.closest("td.dt"),inp=td&&td.querySelector('input[type="date"]');if(!inp||inp.disabled)return;var v=sl.value;
+ if(v==="pick"){sl.value=inp.value;try{if(inp.showPicker){inp.showPicker();return;}}catch(_){}inp.focus();inp.click();return;}
+ if(v===inp.value)return;inp.value=v;inp.dispatchEvent(new Event("change",{bubbles:true}));},true);
 T.onchange=function(e){var t=e.target;
  if(t.classList.contains("sel")||t.classList.contains("selx")){fxMapa(+t.id.slice(1));return;}
  var k=t.dataset.k;if(!k)return;
