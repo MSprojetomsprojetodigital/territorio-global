@@ -439,7 +439,7 @@ body.fx #mapbox{border-radius:12px;background:#eef3fa;border:1px solid rgba(31,1
 <header class="hd"><div><div class="hd1">Territórios</div><div class="hd2">Dirigentes e Publicadores · Congregação Nagoya · Língua Portuguesa</div></div><span class="hdm" id="hdm"></span></header>
 <div id="msg" class="cx">Carregando…</div>
 <div id="app" hidden>
-<nav class="nv"><button class="tb on" data-v="vp">Programação</button><button class="tb" data-v="vi">Territórios</button><button class="tb" data-v="vm">Mapa</button><button class="tb" data-v="vt" id="tbt">Território</button><button class="tb tbx" id="tbx" type="button" title="Fechar o território" aria-label="Fechar o território">Fechar</button><button class="tb" data-v="va">Anciãos e Servos Ministeriais</button></nav>
+<nav class="nv"><button class="tb on" data-v="vp" id="tbp">Programação</button><button class="tb tbx" id="tbpx" type="button" title="Fechar a programação" aria-label="Fechar a programação">Fechar</button><button class="tb" data-v="vi">Territórios</button><button class="tb" data-v="vm">Mapa</button><button class="tb" data-v="vt" id="tbt">Território</button><button class="tb tbx" id="tbx" type="button" title="Fechar o território" aria-label="Fechar o território">Fechar</button><button class="tb" data-v="va">Anciãos e Servos Ministeriais</button></nav>
 <div id="vi"></div>
 <div id="vp" hidden></div>
 <div id="vm" hidden></div>
@@ -978,7 +978,7 @@ function sv(v){
  window.scrollTo(0,0);
 }
 var TVK="tview",TVOK={vp:1,vi:1,vm:1,vt:1,va:1};
-(function(){var sv0=sv;sv=function(v){sv0(v);try{localStorage.setItem(TVK,JSON.stringify({v:v,y:0,t:Date.now()}));}catch(e){}};
+(function(){var sv0=sv;sv=function(v){if(v==="vp"&&pFechado()){try{localStorage.removeItem("tprogx");}catch(e){}tAbaMostra();}sv0(v);try{localStorage.setItem(TVK,JSON.stringify({v:v,y:0,t:Date.now()}));}catch(e){}};
  var tq=null;function guardaY(){try{var o=JSON.parse(localStorage.getItem(TVK)||"null");if(!o)return;o.y=Math.round(window.scrollY||0);o.t=Date.now();localStorage.setItem(TVK,JSON.stringify(o));}catch(e){}}
  window.addEventListener("scroll",function(){clearTimeout(tq);tq=setTimeout(guardaY,300);},{passive:true});
  window.addEventListener("pagehide",guardaY);document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")guardaY();});})();
@@ -986,9 +986,11 @@ function tvInicial(){try{var o=JSON.parse(localStorage.getItem(TVK)||"null");if(
 function tvVolta(y){if(!y)return;var mexeu=false,f=function(){mexeu=true;};window.addEventListener("touchstart",f,{once:true,passive:true});window.addEventListener("wheel",f,{once:true,passive:true});
  [150,600,1300,2500].forEach(function(ms){setTimeout(function(){if(!mexeu)window.scrollTo(0,y);},ms);});}
 function tFechado(){try{return localStorage.getItem("tcurx")==="1";}catch(e){return false;}}
-function tAbaMostra(){var f=tFechado(),a=document.getElementById("tbt"),x=document.getElementById("tbx");if(a)a.hidden=f;if(x)x.hidden=f;}
-function tFecha(){try{localStorage.setItem("tcurx","1");}catch(e){}tAbaMostra();sv("vp");}
-document.addEventListener("click",function(e){if(e.target&&e.target.id==="tbx"){e.preventDefault();e.stopPropagation();tFecha();}},true);
+function pFechado(){try{return localStorage.getItem("tprogx")==="1";}catch(e){return false;}}
+function tAbaMostra(){var f=tFechado(),a=document.getElementById("tbt"),x=document.getElementById("tbx");if(a)a.hidden=f;if(x)x.hidden=f;var pf=pFechado(),pa=document.getElementById("tbp"),px=document.getElementById("tbpx");if(pa)pa.hidden=pf;if(px)px.hidden=pf;}
+function pFecha(){try{localStorage.setItem("tprogx","1");}catch(e){}tAbaMostra();sv(!tFechado()&&CUR&&TD[CUR]?"vt":"vi");}
+function tFecha(){try{localStorage.setItem("tcurx","1");}catch(e){}tAbaMostra();sv(pFechado()?"vi":"vp");}
+document.addEventListener("click",function(e){if(e.target&&e.target.id==="tbx"){e.preventDefault();e.stopPropagation();tFecha();}if(e.target&&e.target.id==="tbpx"){e.preventDefault();e.stopPropagation();pFecha();}},true);
 function openT(tid){if(!TD[tid])return;try{localStorage.removeItem("tcurx");}catch(e){}CUR=tid;tAbaMostra();try{localStorage.setItem("tcur",tid);}catch(e){}render();sv("vt");}
 document.querySelector(".nv").onclick=function(e){var v=e.target.dataset.v;if(v)sv(v);};
 document.getElementById("vi").onclick=function(e){var v=e.target.dataset.open;if(v)openT(v);};
@@ -1017,7 +1019,7 @@ async function pubNow(msgEl){var a=null;try{a=await claude.use("artifact");}catc
  if(!a){if(msgEl)msgEl.textContent=" Não foi possível publicar daqui.";return;}
  if(msgEl){msgEl.className="ok";msgEl.textContent=" Publicando… a página vai recarregar.";}
  try{await a.publish(snapHTML());PUBD=false;}catch(e){var c=e&&e.code;if(msgEl){msgEl.className="mg";msgEl.textContent=c==="not_writer"||c==="not_granted"?" Você não tem permissão para publicar. Peça ao responsável.":c==="conflict"?" Outra pessoa publicou ao mesmo tempo. Abra a página de novo e tente outra vez.":" Não foi possível publicar ("+(c||"erro")+").";}}}
-render();renderIdx();tAbaMostra();(function(){var o=tvInicial();sv(o?o.v:"vp");if(o)tvVolta(o.y);})();
+render();renderIdx();tAbaMostra();(function(){var o=tvInicial();if(o&&o.v==="vp"&&pFechado())o=null;sv(o?o.v:(pFechado()?"vi":"vp"));if(o)tvVolta(o.y);})();
 (function(){var d=window.FB_DB,adm=window.MODO==="admin";
  if(!adm){RO=true;window.TRV=true;document.body.classList.add("ver");var ta=document.querySelector('.tb[data-v="va"]');if(ta)ta.hidden=true;render();renderProg();}
  if(!d)return;
