@@ -394,6 +394,7 @@ body.fx .nv{background:rgba(14,26,43,.92);backdrop-filter:blur(8px);border-radiu
 body.fx .nv .tb{color:#a9bfd6;font-family:"Sora","DM Sans",Arial,sans-serif!important;font-size:14px;letter-spacing:.3px}
 body.fx .nv .tb:hover{color:#fff}
 body.fx .nv .tb.on{color:#7fe3ff;border-bottom-color:#29c7e6;text-shadow:0 0 10px rgba(41,199,230,.6)}
+.tb[hidden]{display:none!important}.tb.tbx{align-self:center;margin:0 10px 0 2px;padding:4px 12px;border:1px solid #ff9b9b;border-radius:14px;color:#ff9b9b;font-size:13px;line-height:1.2}.tb.tbx:hover{color:#ff6b6b}
 body.fx .iw,body.fx #pgt,body.fx #vt>.wrap,body.fx .mapw,body.fx #lk,body.fx #ap .sec,body.fx .cx{background:var(--card);backdrop-filter:blur(10px);border:1px solid rgba(31,122,224,.18);box-shadow:0 10px 30px rgba(15,40,80,.08),0 0 0 1px rgba(255,255,255,.6) inset;border-radius:16px}
 body.fx .pgt2,body.fx #va>h3,body.fx #vplista .vlt,body.fx .maph h2,body.fx #ap .sec h4{font-family:"Sora","DM Sans",Arial,sans-serif!important;font-weight:600;letter-spacing:.3px}
 body.fx .pgt1{letter-spacing:3px;color:#5d7894}
@@ -440,7 +441,7 @@ body.fx #mapbox{border-radius:12px;background:#eef3fa;border:1px solid rgba(31,1
 <div id="login" class="cx" hidden><h2>Territórios – Anciãos e Servos Ministeriais</h2><input id="lge" type="email" placeholder="E-mail" autocomplete="username"><input id="lgs" type="password" placeholder="Senha" autocomplete="current-password"><button id="lgb">Entrar</button><p id="lgm" class="er"></p></div>
 <div id="imp" class="cx" hidden><h2>Primeira vez</h2><p>Escolha o arquivo <b>dados-iniciais.json</b> que está no seu computador. Ele é enviado só uma vez para o Firebase.</p><input type="file" id="impf" accept=".json,application/json"><p id="impm" class="er"></p></div>
 <div id="app" hidden>
-<nav class="nv"><button class="tb on" data-v="vp">Programação</button><button class="tb" data-v="vi">Territórios</button><button class="tb" data-v="vm">Mapa</button><button class="tb" data-v="vt" id="tbt">Território</button><button class="tb" data-v="va">Anciãos e Servos Ministeriais</button></nav>
+<nav class="nv"><button class="tb on" data-v="vp">Programação</button><button class="tb" data-v="vi">Territórios</button><button class="tb" data-v="vm">Mapa</button><button class="tb" data-v="vt" id="tbt">Território</button><button class="tb tbx" id="tbx" type="button" title="Fechar o território" aria-label="Fechar o território">Fechar</button><button class="tb" data-v="va">Anciãos e Servos Ministeriais</button></nav>
 <div id="vi"></div>
 <div id="vp" hidden></div>
 <div id="vm" hidden></div>
@@ -980,7 +981,19 @@ function sv(v){
  if(v==="vi")document.title="Territórios da congregação";
  window.scrollTo(0,0);
 }
-function openT(tid){if(!TD[tid])return;CUR=tid;try{localStorage.setItem("tcur",tid);}catch(e){}render();sv("vt");}
+var TVK="tview",TVOK={vp:1,vi:1,vm:1,vt:1,va:1};
+(function(){var sv0=sv;sv=function(v){sv0(v);try{localStorage.setItem(TVK,JSON.stringify({v:v,y:0,t:Date.now()}));}catch(e){}};
+ var tq=null;function guardaY(){try{var o=JSON.parse(localStorage.getItem(TVK)||"null");if(!o)return;o.y=Math.round(window.scrollY||0);o.t=Date.now();localStorage.setItem(TVK,JSON.stringify(o));}catch(e){}}
+ window.addEventListener("scroll",function(){clearTimeout(tq);tq=setTimeout(guardaY,300);},{passive:true});
+ window.addEventListener("pagehide",guardaY);document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")guardaY();});})();
+function tvInicial(){try{var o=JSON.parse(localStorage.getItem(TVK)||"null");if(!o||!TVOK[o.v]||Date.now()-(o.t||0)>12*36e5)return null;if(o.v==="vt"&&(!(CUR&&TD[CUR])||tFechado()))return null;return o;}catch(e){return null;}}
+function tvVolta(y){if(!y)return;var mexeu=false,f=function(){mexeu=true;};window.addEventListener("touchstart",f,{once:true,passive:true});window.addEventListener("wheel",f,{once:true,passive:true});
+ [150,600,1300,2500].forEach(function(ms){setTimeout(function(){if(!mexeu)window.scrollTo(0,y);},ms);});}
+function tFechado(){try{return localStorage.getItem("tcurx")==="1";}catch(e){return false;}}
+function tAbaMostra(){var f=tFechado(),a=document.getElementById("tbt"),x=document.getElementById("tbx");if(a)a.hidden=f;if(x)x.hidden=f;}
+function tFecha(){try{localStorage.setItem("tcurx","1");}catch(e){}tAbaMostra();sv("vp");}
+document.addEventListener("click",function(e){if(e.target&&e.target.id==="tbx"){e.preventDefault();e.stopPropagation();tFecha();}},true);
+function openT(tid){if(!TD[tid])return;try{localStorage.removeItem("tcurx");}catch(e){}CUR=tid;tAbaMostra();try{localStorage.setItem("tcur",tid);}catch(e){}render();sv("vt");}
 document.querySelector(".nv").onclick=function(e){var v=e.target.dataset.v;if(v)sv(v);};
 document.getElementById("vi").onclick=function(e){var v=e.target.dataset.open;if(v)openT(v);};
 function defLocs(tid){var r=[];TL.forEach(function(gr){gr[1].forEach(function(t){if(t[0]===tid)r=t[4].map(function(l){return{n:lname(l),p:l[0]==="*",u:""};});});});return r;}
@@ -1008,7 +1021,7 @@ async function pubNow(msgEl){var a=null;try{a=await claude.use("artifact");}catc
  if(!a){if(msgEl)msgEl.textContent=" Não foi possível publicar daqui.";return;}
  if(msgEl){msgEl.className="ok";msgEl.textContent=" Publicando… a página vai recarregar.";}
  try{await a.publish(snapHTML());PUBD=false;}catch(e){var c=e&&e.code;if(msgEl){msgEl.className="mg";msgEl.textContent=c==="not_writer"||c==="not_granted"?" Você não tem permissão para publicar. Peça ao responsável.":c==="conflict"?" Outra pessoa publicou ao mesmo tempo. Abra a página de novo e tente outra vez.":" Não foi possível publicar ("+(c||"erro")+").";}}}
-render();renderIdx();sv("vp");
+render();renderIdx();tAbaMostra();(function(){var o=tvInicial();sv(o?o.v:"vp");if(o)tvVolta(o.y);})();
 (function(){var d=window.FB_DB,adm=window.MODO==="admin";
  if(!adm){RO=true;window.TRV=true;document.body.classList.add("ver");var ta=document.querySelector('.tb[data-v="va"]');if(ta)ta.hidden=true;render();renderProg();}
  if(!d)return;
@@ -1182,7 +1195,7 @@ window.MODO="admin";
   var bx=document.getElementById("impbox");if(bx)bx.insertAdjacentHTML("afterbegin",'<p class="ok">Importação concluída: '+nA+' porta(s) nova(s) e '+nE+' correção(ões) gravadas.</p>');});
  // ---------- idioma (português / japonês) só no admin ----------
  var JA={
- "Programação":"予定表","Territórios":"区域一覧","Anciãos e Servos Ministeriais":"長老・奉仕の僕","Sair da conta":"ログアウト",
+ "Programação":"予定表","Fechar":"閉じる","Territórios":"区域一覧","Anciãos e Servos Ministeriais":"長老・奉仕の僕","Sair da conta":"ログアウト",
  "Sair desta área":"このページを閉じる","Entrar":"入る","Criar e entrar":"作成して入る","Para entrar, digite a chave mestra e a senha.":"入るには、マスターキーとパスワードを入力してください。",
  "Primeira configuração: crie a chave mestra (mínimo 6 caracteres) e a senha dos responsáveis (mínimo 4 caracteres). Guarde bem a chave mestra.":"初回設定：マスターキー（6文字以上）と責任者のパスワード（4文字以上）を作成してください。マスターキーは大切に保管してください。",
  "🔑 Chaves":"🔑 キー","🔄 Reset":"🔄 リセット","🔁 Trocas":"🔁 交換","✏️ Editar endereço":"✏️ 住所の編集","➕ Endereço novo":"➕ 新しい住所","📍 Locais de encontro":"📍 集合場所","👥 Dirigentes":"👥 司会者","🗺️ Área":"🗺️ 区域範囲","📦 Portas retiradas":"📦 外した戸","📅 Histórico de visitas":"📅 訪問の履歴","📜 Histórico de portas":"📜 戸の履歴","📥 Importar portas":"📥 戸の一括追加","🗂️ Grupos dos territórios":"🗂️ 区域のグループ",
